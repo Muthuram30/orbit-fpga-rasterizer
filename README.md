@@ -50,6 +50,8 @@ The draw phase includes triangle setup and excludes the framebuffer clear and ho
 
 [XSim verification output](docs/evidence/verification.txt) · [Routed timing report](docs/evidence/timing_summary.rpt) · [Utilization report](docs/evidence/utilization.rpt) · [Route status](docs/evidence/route_status.rpt)
 
+[Download the complete Orbit results](docs/evidence/orbit-results.zip) for the XSim waveform and configuration, raw framebuffer and counter outputs, routed Vivado checkpoint, images, and reports.
+
 ## Reproduce on Ubuntu
 
 Use AMD Vivado 2025.1 with Artix-7 device support, Make 4.3 or later, and Python 3.10 or later. Put `vivado`, `xvlog`, `xelab`, and `xsim` on your `PATH`.

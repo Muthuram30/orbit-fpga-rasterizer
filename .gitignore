@@ -1,0 +1,11 @@
+/build/
+/.Xil/
+/xsim.dir/
+*.jou
+*.log
+*.dcp
+*.wdb
+*.wcfg
+/clockInfo.txt
+__pycache__/
+/vivado_pid*.str

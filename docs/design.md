@@ -19,19 +19,32 @@ A quad at `(x, y)`, where `x` is a multiple of four, has address `y * (WIDTH / 4
 
 The checked design uses a 320 × 180 framebuffer and signed 11-bit vertex coordinates (−1024 through 1023). Origin is top-left and positive Y points down. The RTL exposes dimensions as parameters. Width must be a positive multiple of four, height must be positive, and both dimensions must fit within the positive signed coordinate range.
 
-## Raster setup and walk
+## Datapath
 
-1. Latch screen-space vertices, compute the four extents, and intersect the half-open bounding box with the viewport. Align the left and right quad indices and discard empty or zero-area primitives.
-2. For edge (a \rightarrow b), evaluate `E(p) = (bx - ax)(py - ay) - (by - ay)(px - ax)` in doubled sample coordinates. This represents the half-pixel centers with integers. Normalize the edge signs using the signed area.
-3. For positive winding in y-down coordinates, include an edge when `dy < 0 || (dy == 0 && dx > 0)`. The direction is reversed for negative winding. Apply an integer bias of −1 to exclusive edges, then take the three sign bits for each lane’s coverage decision.
-4. Step across a row by adding the equivalent of four pixels in X. At the row boundary, restore the row’s four lane seeds plus the Y increment.
+### Triangle setup
 
-The four framebuffer banks use X modulo four for lane selection. Reads return depth and color from the BRAMs. A register captures stored depth before the per-lane compare, and a covered lane writes only if the incoming depth wins. Quad addresses advance monotonically within a draw. The command engine drains the last in-flight write before the next draw, which prevents same-address hazards between triangles.
+The setup stage bounds and clips the triangle, aligns its starting column to a four-pixel boundary, and rejects empty or zero-area primitives. For each directed edge from `a` to `b`, it evaluates `E(p) = (bx − ax)(py − ay) − (by − ay)(px − ax)`. The sample deltas use doubled coordinates to represent half-pixel centers with integers. The signed area determines whether to reverse the three edge signs. [RTL](../rtl/raster_setup.v)
+
+For positive winding with Y down, an edge is inclusive when `dy < 0 || (dy == 0 && dx > 0)`. Reverse the edge direction for negative winding. The walker subtracts one from each exclusive edge seed so it can use the same nonnegative test for all three edges.
+
+### Quad walker
+
+Each of the four lanes holds three running edge sums and three row-origin sums. Within a row, each sum advances by a precomputed four-pixel X increment. At a row boundary, the row origins advance by the Y increment and become the next group’s running sums. The address follows the same pattern with increments of one group or one row stride. Each coverage bit is the AND of three sign tests. [RTL](../rtl/quad_walker.v)
+
+With the default 11-bit signed vertices, edge accumulators are 26 bits. The synthesis report also counts `CARRY4` primitives, which are shared building blocks for carry-chain arithmetic and comparisons. The count represents fabric cells across the design. [Utilization report](evidence/utilization.rpt)
+
+### Fragment backend
+
+The four banks are interleaved by X modulo four. A covered quad issues a synchronous read, then the backend registers the old depths before comparing each covered lane to the incoming 16-bit depth. The four compare results form the BRAM write mask. A draw visits each quad address at most once. The command engine drains the backend before the next draw so overlapping triangles see committed depths. [RTL](../rtl/fragment_backend.v)
+
+### Host control
+
+The top level decodes clear, draw, and read commands, controls the ready/valid handshakes, and counts issued quads and write results. `triangle_raster` connects setup and the quad walker and holds the shared depth and color for the active triangle. [Top-level RTL](../rtl/orbit_gpu.v) · [Raster interface](../rtl/triangle_raster.v)
 
 ## Counters and verification
 
 The counters are 32-bit and wrap on overflow. `triangles` counts accepted draw commands including degenerate or offscreen primitives. `tested_groups` counts accepted raster beats. `covered_pixels` sums the four coverage bits before the depth test, and `passed_pixels` counts committed writes.
 
-The XSim testbench exercises signed coordinate extremes, viewport clipping, both windings, shared edges, degenerate triangles, equal depths, the clear-depth sentinel, stalls, invalid commands, and reset during a draw. The Python model recomputes each edge from each pixel center using integer arithmetic and checks the packed framebuffer plus the per-draw cumulative counters. The PNG is encoded from the RTL readback after the comparison.
+The directed datapath bench checks product subtraction, horizontal and row stepping, coverage masks, and depth acceptance and rejection against fixed expected values. The full XSim regression exercises signed coordinate extremes, viewport clipping, both windings, shared edges, degenerate triangles, equal depths, the clear-depth sentinel, stalls, invalid commands, and reset during a draw. The Python model recomputes each edge from each pixel center using integer arithmetic and checks the packed framebuffer plus the per-draw cumulative counters. The PNG is encoded from the RTL readback after the comparison.
 
 The interface takes screen-space coordinates and per-triangle depth and color. The implemented block covers rasterization, visibility and framebuffer storage. The routed checkpoint assumes a synchronous host and the I/O budgets in the [XDC](../constraints/orbit_ooc.xdc). Integration into a board design requires a host wrapper, clocking, and physical constraints.

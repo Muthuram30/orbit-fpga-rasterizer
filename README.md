@@ -1,68 +1,65 @@
 # Orbit FPGA rasterizer
 
-Orbit is a four-lane triangle rasterizer written in Verilog for AMD Artix-7. It accepts screen-space draw commands, evaluates triangle coverage at four adjacent pixel centers per clock, and resolves visibility in a banked on-chip depth buffer. The command interface also clears the framebuffer and reads back packed RGB565 and depth.
-
-![Satellite over a planet, rendered from the XSim framebuffer](docs/evidence/orbit_frame.png)
-
-*The 320 × 180 demo scene contains 1,100 triangles submitted in shuffled order. XSim produced the framebuffer readback, which was verified against a CPU reference and enlarged 3× for display. [Depth image](docs/evidence/orbit_depth.png).*
-
-## Results
-
-| Measure | Result |
-| --- | ---: |
-| CPU reference comparison | 115,200 packed color/depth samples matched across two scenes |
-| Per-draw counter records | 1,249 matched |
-| Demo rendering workload | 156,727 quad beats, 118,099 covered samples, 85,940 depth passes |
-| Demo draw phase | 166,871 cycles, or 1.669 ms at 100 MHz |
-| FPGA implementation target | Artix-7 `xc7a100tcsg324-1` at 100 MHz |
-| Post-route setup / hold slack | +0.747 ns / +0.098 ns |
-| FPGA resources | 2,308 LUTs · 1,474 registers · 64 RAMB36 · 10 DSPs |
-| Peak raster rate | 1 quad or 4 candidate samples per cycle |
-
-The demo draw time includes setup and command overhead and excludes clear and framebuffer readback. The rate measures candidate samples, including any uncovered lanes in scanned quads. Functional results were measured in XSim. The Artix-7 build is a placed-and-routed IP core evaluated out of context.
-
-- [Verification output](docs/evidence/verification.txt)
-- [Routed timing report](docs/evidence/timing_summary.rpt)
-- [Post-route utilization report](docs/evidence/utilization.rpt) and [utilization by hierarchy](docs/evidence/hierarchy.rpt)
-- [Route status](docs/evidence/route_status.rpt)
-
-<details>
-<summary>Vivado screenshots</summary>
-
-![Vivado XSim waveform showing raster ready, address, coverage, and depth pass](docs/evidence/vivado-waveform.png)
-
-*When `raster_ready` drops, the quad address and coverage hold while `raster_valid` remains asserted.*
-
-![Vivado routed design and timing summary](docs/evidence/vivado-timing.png)
-
-*Post-route timing summary for the 100 MHz Artix-7 implementation.*
-
-</details>
+Orbit is a four-lane Verilog rasterizer for AMD Artix-7. It takes screen-space triangles, computes pixel coverage, tests visibility, and writes RGB565 color and 16-bit depth to an on-chip framebuffer.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Cmd["Command interface"] --> Setup["Bounds and edge setup"]
-    Setup --> Walk["Four-lane edge walker"]
-    Walk --> Z["Pipelined depth test"]
-    Z <--> Mem["4 BRAM banks<br/>RGB565 + depth"]
-    Cmd -->|"Clear and read address"| Mem
-    Mem --> Read["128-bit read response"]
+    H["Host interface<br/>clear · draw · read"]
+    S["Triangle setup<br/>clip · signed products · edge seeds"]
+    W["Quad walker<br/>edge adders · sign tests · coverage mask"]
+    D["Fragment backend<br/>unsigned depth compare · write mask"]
+    M["Framebuffer<br/>4 banks × 32 bits per address"]
+    H -->|draw| S --> W --> D
+    D <-->|read depth / write winning lanes| M
+    H -.->|clear or read| D
+    D -.->|128-bit read response| H
 ```
 
-The rasterizer clamps the triangle’s bounding box to the framebuffer and uses signed edge functions with the top-left fill rule. Both vertex windings produce the same coverage. The walker advances by addition, while the framebuffer can read the current quad and commit a prior quad in the same cycle. [Command interface and pipeline details](docs/design.md).
+| RTL block | Logic implemented | Routed LUTs / registers |
+| --- | --- | ---: |
+| [Host control](rtl/orbit_gpu.v) | Command FSM, clear address increment, response handshake, and performance counters | 56 / 226 |
+| [Triangle setup](rtl/raster_setup.v) | Min/max comparators, signed products and subtraction, winding checks, and edge seed generation. Vivado mapped 10 DSP48E1 blocks here. | 1,252 / 426 |
+| [Quad walker](rtl/quad_walker.v) | Twelve signed edge accumulators step by addition. Each lane combines three edge sign tests into one coverage bit. | 977 / 637 |
+| [Fragment backend](rtl/fragment_backend.v) | Four strict unsigned depth comparators gate per-lane writes to 64 RAMB36E1 blocks. | 169 / 166 |
+
+[Interface and arithmetic details](docs/design.md) · [Routed utilization by hierarchy](docs/evidence/hierarchy.rpt)
+
+## Datapath experiment
+
+XSim traced two draws of the same triangle at depths 100 and 200. The trace captures the setup multiplier outputs, the quad and row adders, the coverage mask, and the BRAM depth operands and write masks. The testbench checks these values before the plot is produced. [Raw simulator trace](docs/evidence/datapath.csv)
+
+![Measured XSim trace for signed edge setup, edge additions, coverage, and depth writes](docs/evidence/datapath.png)
+
+## End-to-end verification
+
+The 320 × 180 satellite scene uses 1,100 triangles submitted in shuffled order. The image is an RGB565 framebuffer readback from XSim, enlarged 3×. The reference model matched every packed color and depth value.
+
+![Satellite scene produced by the Verilog framebuffer in XSim](docs/evidence/orbit_frame.png)
+
+| Check | Measured result |
+| --- | --- |
+| Reference model comparison | 115,200 packed pixels and 1,249 per-draw counter records matched across two scenes |
+| Demo draw phase | 166,871 cycles for 156,727 quad beats and 85,940 depth writes |
+| Routed Artix-7 target | `xc7a100tcsg324-1` at 100 MHz with zero routing errors |
+| Post-route setup and hold slack | +0.575 ns and +0.098 ns |
+| Total FPGA utilization | 2,453 LUTs, 1,487 registers, 546 CARRY4 cells, 10 DSP48E1 blocks, and 64 RAMB36E1 blocks |
+
+The draw phase includes triangle setup and excludes the framebuffer clear and host readback. The 100 MHz result is from an out-of-context implementation.
+
+[XSim verification output](docs/evidence/verification.txt) · [Routed timing report](docs/evidence/timing_summary.rpt) · [Utilization report](docs/evidence/utilization.rpt) · [Route status](docs/evidence/route_status.rpt)
 
 ## Reproduce on Ubuntu
 
-With AMD Vivado 2025.1 and its Artix-7 device support installed, put `vivado`, `xvlog`, `xelab`, and `xsim` on your `PATH`. The test also uses Make and Python 3.10 or later.
+Use AMD Vivado 2025.1 with Artix-7 device support, Make 4.3 or later, and Python 3.10 or later. Put `vivado`, `xvlog`, `xelab`, and `xsim` on your `PATH`.
 
 ```bash
 make test
 make impl
 ```
 
-- `make test` generates deterministic triangle streams, runs the RTL in XSim, and verifies each pixel’s color and depth and the cumulative counters after every draw. It saves the PNGs, readback, and waveform under `build/sim/`.
-- `make impl` synthesizes, places, and routes the core in Vivado. Reports and the routed checkpoint are saved under `build/impl/`.
+- `make test` runs the directed datapath experiment and compares the full framebuffer and counters against the Python reference. It writes the trace CSV, PNG, and waveform under `build/sim/`.
+- `make impl` synthesizes, places, and routes the Verilog, then writes the reports and checkpoint under `build/impl/`.
 
-Open the saved trace from `build/sim/` with `xsim orbit_tb.wdb -gui -view orbit.wcfg`. [AMD Vivado Simulator waveform guide](https://docs.amd.com/r/2025.1-English/ug900-vivado-logic-simulation/Wave-Window).
+With Matplotlib installed, render the experiment plot with `python3 scripts/plot_datapath.py build/sim/datapath.csv build/sim/datapath.png`. Open the full simulation waveform from within `build/sim/` with `xsim orbit_tb.wdb -gui -view orbit.wcfg`. [AMD Vivado Simulator waveform guide](https://docs.amd.com/r/2025.1-English/ug900-vivado-logic-simulation/Wave-Window)

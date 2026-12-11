@@ -2,7 +2,7 @@
 set_param general.maxThreads 4
 set part [lindex $argv 0]
 file mkdir build/impl
-read_verilog [list rtl/triangle_raster.v rtl/orbit_gpu.v]
+read_verilog [glob rtl/*.v]
 read_xdc constraints/orbit_ooc.xdc
 synth_design -top orbit_gpu -part $part -mode out_of_context
 report_utilization -file build/impl/post_synth_utilization.rpt
@@ -12,7 +12,7 @@ phys_opt_design
 route_design
 report_timing_summary -delay_type min_max -check_timing_verbose -report_unconstrained -file build/impl/timing_summary.rpt
 report_utilization -file build/impl/utilization.rpt
-report_utilization -hierarchical -hierarchical_depth 2 -file build/impl/hierarchy.rpt
+report_utilization -hierarchical -hierarchical_depth 3 -file build/impl/hierarchy.rpt
 report_route_status -file build/impl/route_status.rpt
 write_checkpoint -force build/impl/orbit_routed.dcp
 foreach delay {max min} {

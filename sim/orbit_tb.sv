@@ -43,8 +43,8 @@ module orbit_tb;
                 $fatal(1, "Read response changed during a stall");
             if (dut.raster_valid && !dut.raster_ready)
                 stall_cycles <= stall_cycles + 1;
-            if (dut.ram_read && (dut.clear_write || |dut.depth_pass) &&
-                dut.read_address == dut.write_address)
+            if (dut.backend.ram_read && (dut.clear_write || |dut.depth_pass) &&
+                dut.backend.read_address == dut.backend.write_address)
                 $fatal(1, "Framebuffer ports collided");
             if (dut.raster_issue && dut.raster_address >= WORDS)
                 $fatal(1, "Raster address outside framebuffer");

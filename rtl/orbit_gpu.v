@@ -1,11 +1,11 @@
 `timescale 1ns / 1ps
 
-// Single-clock command engine and four banked depth/color read-modify-write lanes.
+// Host command sequencing, raster/backend arbitration, and performance counters.
 module orbit_gpu #(
     parameter WIDTH = 320,
     parameter HEIGHT = 180,
     parameter COORD_BITS = 11,
-    parameter ADDR_BITS = $clog2(WIDTH / 4 * HEIGHT)
+    parameter ADDR_BITS = (WIDTH / 4 * HEIGHT > 1) ? $clog2(WIDTH / 4 * HEIGHT) : 1
 ) (
     input  wire clk,
     input  wire rst,
@@ -60,41 +60,18 @@ module orbit_gpu #(
         .fragment(raster_fragment)
     );
 
-    reg pipe_valid;
-    reg [ADDR_BITS-1:0] pipe_address;
-    reg [3:0] pipe_coverage;
-    reg [31:0] pipe_fragment;
-    reg compare_valid;
-    reg [ADDR_BITS-1:0] compare_address;
-    reg [3:0] compare_coverage;
-    reg [31:0] compare_fragment;
     wire clear_write = !rst && state == CLEAR;
-    wire ram_read = read_command || (raster_issue && |raster_coverage);
-    wire [ADDR_BITS-1:0] read_address = read_command ? cmd_address : raster_address;
-    wire [ADDR_BITS-1:0] write_address = clear_write ? clear_address : compare_address;
-    wire [31:0] write_data = clear_write ? {16'hffff, clear_color} : compare_fragment;
     wire [127:0] read_data;
+    wire backend_busy, compare_valid;
     wire [3:0] depth_pass;
 
-    genvar lane;
-    generate
-        for (lane = 0; lane < 4; lane = lane + 1) begin : banks
-            (* ram_style = "block" *) reg [31:0] memory [0:WORDS-1];
-            reg [31:0] stored;
-            reg [15:0] stored_depth;
-            assign read_data[lane * 32 +: 32] = stored;
-            assign depth_pass[lane] = !rst && compare_valid && compare_coverage[lane] &&
-                                      compare_fragment[31:16] < stored_depth;
-            always @(posedge clk) begin
-                if (ram_read)
-                    stored <= memory[read_address];
-                if (pipe_valid)
-                    stored_depth <= stored[31:16];
-                if (clear_write || depth_pass[lane])
-                    memory[write_address] <= write_data;
-            end
-        end
-    endgenerate
+    fragment_backend #(.WORDS(WORDS), .ADDR_BITS(ADDR_BITS)) backend (
+        .clk(clk), .rst(rst), .draw_issue(raster_issue), .draw_address(raster_address),
+        .draw_coverage(raster_coverage), .draw_fragment(raster_fragment),
+        .clear_write(clear_write), .clear_address(clear_address), .clear_color(clear_color),
+        .read_request(read_command), .host_address(cmd_address), .read_data(read_data),
+        .busy(backend_busy), .compare_valid(compare_valid), .depth_pass(depth_pass)
+    );
 
     function [2:0] popcount;
         input [3:0] bits;
@@ -108,26 +85,14 @@ module orbit_gpu #(
         if (rst) begin
             state <= IDLE;
             initialized <= 1'b0;
-            pipe_valid <= 1'b0;
-            compare_valid <= 1'b0;
             triangles <= 0;
             tested_groups <= 0;
             covered_pixels <= 0;
             passed_pixels <= 0;
         end else begin
-            pipe_valid <= raster_issue && |raster_coverage;
-            compare_valid <= pipe_valid;
             if (raster_issue) begin
-                pipe_address <= raster_address;
-                pipe_coverage <= raster_coverage;
-                pipe_fragment <= raster_fragment;
                 tested_groups <= tested_groups + 1'b1;
                 covered_pixels <= covered_pixels + popcount(raster_coverage);
-            end
-            if (pipe_valid) begin
-                compare_address <= pipe_address;
-                compare_coverage <= pipe_coverage;
-                compare_fragment <= pipe_fragment;
             end
             if (compare_valid)
                 passed_pixels <= passed_pixels + popcount(depth_pass);
@@ -159,7 +124,7 @@ module orbit_gpu #(
                 end else begin
                     clear_address <= clear_address + 1'b1;
                 end
-                DRAW: if (!raster_busy && !pipe_valid && !compare_valid) state <= IDLE;
+                DRAW: if (!raster_busy && !backend_busy) state <= IDLE;
                 READ_WAIT: begin
                     rsp_data <= read_data;
                     state <= RESPONSE;

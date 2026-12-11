@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Fri Dec 11 20:28:09 2026
+| Date         : Fri Dec 11 20:38:48 2026
 | Host         : [hostname omitted] running 64-bit Ubuntu 22.04.5 LTS
 | Command      : report_timing_summary -delay_type min_max -check_timing_verbose -report_unconstrained -file build/impl/timing_summary.rpt
 | Design       : orbit_gpu
@@ -138,7 +138,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------
-      0.747        0.000                      0                 6195        0.098        0.000                      0                 6195        4.500        0.000                       0                  1612
+      0.575        0.000                      0                 6225        0.098        0.000                      0                 6225        4.500        0.000                       0                  1625
 
 
 All user specified timing constraints are met.
@@ -161,7 +161,7 @@ core_clk  {0.000 5.000}      10.000          100.000
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------
-core_clk            0.747        0.000                      0                 6195        0.098        0.000                      0                 6195        4.500        0.000                       0                  1612
+core_clk            0.575        0.000                      0                 6225        0.098        0.000                      0                 6225        4.500        0.000                       0                  1625
 
 
 ------------------------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ Path Group    From Clock    To Clock
 From Clock:  core_clk
   To Clock:  core_clk
 
-Setup :            0  Failing Endpoints,  Worst Slack        0.747ns,  Total Violation        0.000ns
+Setup :            0  Failing Endpoints,  Worst Slack        0.575ns,  Total Violation        0.000ns
 Hold  :            0  Failing Endpoints,  Worst Slack        0.098ns,  Total Violation        0.000ns
 PW    :            0  Failing Endpoints,  Worst Slack        4.500ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
@@ -218,15 +218,15 @@ PW    :            0  Failing Endpoints,  Worst Slack        4.500ns,  Total Vio
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             0.747ns  (required time - arrival time)
-  Source:                 compare_fragment_reg[17]/C
+Slack (MET) :             0.575ns  (required time - arrival time)
+  Source:                 backend/compare_fragment_reg[19]/C
                             (rising edge-triggered cell FDRE clocked by core_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
-  Destination:            passed_pixels_reg[29]/D
+  Destination:            passed_pixels_reg[31]/D
                             (rising edge-triggered cell FDRE clocked by core_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
   Path Group:             core_clk
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            10.000ns  (core_clk rise@10.000ns - core_clk rise@0.000ns)
-  Data Path Delay:        9.145ns  (logic 4.488ns (49.077%)  route 4.657ns (50.923%))
+  Data Path Delay:        9.420ns  (logic 4.539ns (48.185%)  route 4.881ns (51.815%))
   Logic Levels:           15  (CARRY4=11 LUT4=2 LUT5=1 LUT6=1)
   Clock Path Skew:        -0.049ns (DCD - SCD + CPR)
     Destination Clock Delay (DCD):    0.924ns = ( 10.924 - 10.000 )
@@ -243,68 +243,68 @@ Slack (MET) :             0.747ns  (required time - arrival time)
                          (clock core_clk rise edge)
                                                       0.000     0.000 r
                                                       0.000     0.000 r  clk (IN)
-                         net (fo=1611, unset)         0.973     0.973    clk
-    SLICE_X63Y113        FDRE                                         r  compare_fragment_reg[17]/C
+                         net (fo=1624, unset)         0.973     0.973    backend/clk
+    SLICE_X62Y58         FDRE                                         r  backend/compare_fragment_reg[19]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X63Y113        FDRE (Prop_fdre_C_Q)         0.456     1.429 r  compare_fragment_reg[17]/Q
-                         net (fo=9, routed)           1.085     2.514    p_0_in[1]
-    SLICE_X60Y111        LUT4 (Prop_lut4_I0_O)        0.124     2.638 r  banks[0].memory_reg_7_i_19/O
-                         net (fo=1, routed)           0.000     2.638    banks[0].memory_reg_7_i_19_n_0
-    SLICE_X60Y111        CARRY4 (Prop_carry4_S[0]_CO[3])
-                                                      0.513     3.151 r  banks[0].memory_reg_7_i_3/CO[3]
-                         net (fo=1, routed)           0.000     3.151    banks[0].memory_reg_7_i_3_n_0
-    SLICE_X60Y112        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     3.268 r  banks[0].memory_reg_7_i_2/CO[3]
-                         net (fo=4, routed)           1.305     4.573    depth_pass_00
-    SLICE_X57Y107        LUT4 (Prop_lut4_I2_O)        0.153     4.726 r  passed_pixels[3]_i_10/O
-                         net (fo=1, routed)           0.432     5.157    passed_pixels[3]_i_10_n_0
-    SLICE_X56Y108        LUT6 (Prop_lut6_I4_O)        0.327     5.484 r  passed_pixels[3]_i_6/O
-                         net (fo=1, routed)           0.000     5.484    passed_pixels[3]_i_6_n_0
-    SLICE_X56Y108        CARRY4 (Prop_carry4_S[1]_CO[3])
-                                                      0.533     6.017 r  passed_pixels_reg[3]_i_3/CO[3]
-                         net (fo=1, routed)           0.000     6.017    passed_pixels_reg[3]_i_3_n_0
-    SLICE_X56Y109        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.134 r  passed_pixels_reg[7]_i_3/CO[3]
-                         net (fo=1, routed)           0.000     6.134    passed_pixels_reg[7]_i_3_n_0
-    SLICE_X56Y110        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.251 r  passed_pixels_reg[11]_i_3/CO[3]
-                         net (fo=1, routed)           0.000     6.251    passed_pixels_reg[11]_i_3_n_0
-    SLICE_X56Y111        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.368 r  passed_pixels_reg[15]_i_3/CO[3]
-                         net (fo=1, routed)           0.000     6.368    passed_pixels_reg[15]_i_3_n_0
-    SLICE_X56Y112        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.117     6.485 r  passed_pixels_reg[19]_i_3/CO[3]
-                         net (fo=1, routed)           0.000     6.485    passed_pixels_reg[19]_i_3_n_0
-    SLICE_X56Y113        CARRY4 (Prop_carry4_CI_O[0])
-                                                      0.219     6.704 r  passed_pixels_reg[23]_i_3/O[0]
-                         net (fo=1, routed)           0.587     7.291    passed_pixels_reg[23]_i_3_n_7
-    SLICE_X57Y113        CARRY4 (Prop_carry4_S[0]_CO[3])
-                                                      0.827     8.118 r  passed_pixels_reg[23]_i_2/CO[3]
-                         net (fo=1, routed)           0.000     8.118    passed_pixels_reg[23]_i_2_n_0
-    SLICE_X57Y114        CARRY4 (Prop_carry4_CI_CO[3])
-                                                      0.114     8.232 r  passed_pixels_reg[27]_i_2/CO[3]
-                         net (fo=1, routed)           0.000     8.232    passed_pixels_reg[27]_i_2_n_0
-    SLICE_X57Y115        CARRY4 (Prop_carry4_CI_O[1])
-                                                      0.334     8.566 r  passed_pixels_reg[31]_i_3/O[1]
-                         net (fo=1, routed)           0.690     9.255    in14[29]
-    SLICE_X53Y114        LUT5 (Prop_lut5_I0_O)        0.303     9.558 r  passed_pixels[29]_i_1/O
-                         net (fo=1, routed)           0.559    10.118    passed_pixels[29]_i_1_n_0
-    SLICE_X54Y114        FDRE                                         r  passed_pixels_reg[29]/D
+    SLICE_X62Y58         FDRE (Prop_fdre_C_Q)         0.518     1.491 r  backend/compare_fragment_reg[19]/Q
+                         net (fo=9, routed)           1.454     2.945    backend/p_0_in[3]
+    SLICE_X54Y53         LUT4 (Prop_lut4_I0_O)        0.124     3.069 r  backend/depth_pass_00_carry_i_7/O
+                         net (fo=1, routed)           0.000     3.069    backend/depth_pass_00_carry_i_7_n_0
+    SLICE_X54Y53         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.533     3.602 r  backend/depth_pass_00_carry/CO[3]
+                         net (fo=1, routed)           0.000     3.602    backend/depth_pass_00_carry_n_0
+    SLICE_X54Y54         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     3.719 r  backend/depth_pass_00_carry__0/CO[3]
+                         net (fo=4, routed)           2.038     5.757    backend/depth_pass_00
+    SLICE_X55Y84         LUT4 (Prop_lut4_I2_O)        0.150     5.907 r  backend/passed_pixels[3]_i_10/O
+                         net (fo=1, routed)           0.307     6.214    backend/passed_pixels[3]_i_10_n_0
+    SLICE_X54Y85         LUT6 (Prop_lut6_I4_O)        0.326     6.540 r  backend/passed_pixels[3]_i_6/O
+                         net (fo=1, routed)           0.000     6.540    backend/passed_pixels[3]_i_6_n_0
+    SLICE_X54Y85         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.533     7.073 r  backend/passed_pixels_reg[3]_i_3/CO[3]
+                         net (fo=1, routed)           0.000     7.073    backend/passed_pixels_reg[3]_i_3_n_0
+    SLICE_X54Y86         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.190 r  backend/passed_pixels_reg[7]_i_3/CO[3]
+                         net (fo=1, routed)           0.000     7.190    backend/passed_pixels_reg[7]_i_3_n_0
+    SLICE_X54Y87         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.219     7.409 r  backend/passed_pixels_reg[11]_i_3/O[0]
+                         net (fo=1, routed)           0.625     8.034    backend/passed_pixels_reg[11]_i_3_n_7
+    SLICE_X55Y87         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.827     8.861 r  backend/passed_pixels_reg[11]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     8.861    backend/passed_pixels_reg[11]_i_2_n_0
+    SLICE_X55Y88         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     8.975 r  backend/passed_pixels_reg[15]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     8.975    backend/passed_pixels_reg[15]_i_2_n_0
+    SLICE_X55Y89         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     9.089 r  backend/passed_pixels_reg[19]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.089    backend/passed_pixels_reg[19]_i_2_n_0
+    SLICE_X55Y90         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     9.203 r  backend/passed_pixels_reg[23]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.203    backend/passed_pixels_reg[23]_i_2_n_0
+    SLICE_X55Y91         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     9.317 r  backend/passed_pixels_reg[27]_i_2/CO[3]
+                         net (fo=1, routed)           0.000     9.317    backend/passed_pixels_reg[27]_i_2_n_0
+    SLICE_X55Y92         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.313     9.630 r  backend/passed_pixels_reg[31]_i_3/O[3]
+                         net (fo=1, routed)           0.457    10.087    backend/in16[31]
+    SLICE_X56Y92         LUT5 (Prop_lut5_I0_O)        0.306    10.393 r  backend/passed_pixels[31]_i_2/O
+                         net (fo=1, routed)           0.000    10.393    backend_n_3
+    SLICE_X56Y92         FDRE                                         r  passed_pixels_reg[31]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock core_clk rise edge)
                                                      10.000    10.000 r
                                                       0.000    10.000 r  clk (IN)
-                         net (fo=1611, unset)         0.924    10.924    clk
-    SLICE_X54Y114        FDRE                                         r  passed_pixels_reg[29]/C
+                         net (fo=1624, unset)         0.924    10.924    clk
+    SLICE_X56Y92         FDRE                                         r  passed_pixels_reg[31]/C
                          clock pessimism              0.000    10.924
                          clock uncertainty           -0.035    10.889
-    SLICE_X54Y114        FDRE (Setup_fdre_C_D)       -0.024    10.865    passed_pixels_reg[29]
+    SLICE_X56Y92         FDRE (Setup_fdre_C_D)        0.079    10.968    passed_pixels_reg[31]
   -------------------------------------------------------------------
-                         required time                         10.865
-                         arrival time                         -10.118
+                         required time                         10.968
+                         arrival time                         -10.393
   -------------------------------------------------------------------
-                         slack                                  0.747
+                         slack                                  0.575
 
 
 
@@ -313,9 +313,9 @@ Slack (MET) :             0.747ns  (required time - arrival time)
 Min Delay Paths
 --------------------------------------------------------------------------------------
 Slack (MET) :             0.098ns  (arrival time - required time)
-  Source:                 cmd_x0[0]
+  Source:                 cmd_x0[10]
                             (input port clocked by core_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
-  Destination:            raster/vx_reg[0][0]/D
+  Destination:            raster/setup/vx_reg[0][10]/D
                             (rising edge-triggered cell FDRE clocked by core_clk  {rise@0.000ns fall@5.000ns period=10.000ns})
   Path Group:             core_clk
   Path Type:              Hold (Min at Slow Process Corner)
@@ -338,19 +338,19 @@ Slack (MET) :             0.098ns  (arrival time - required time)
                          (clock core_clk rise edge)
                                                       0.000     0.000 r
                          input delay                  0.600     0.600
-                                                      0.000     0.600 r  cmd_x0[0] (IN)
-                         net (fo=3, unset)            0.924     1.524    raster/cmd_x0[0]
-    SLICE_X56Y87         FDRE                                         r  raster/vx_reg[0][0]/D
+                                                      0.000     0.600 r  cmd_x0[10] (IN)
+                         net (fo=59, unset)           0.924     1.524    raster/setup/cmd_x0[10]
+    SLICE_X66Y72         FDRE                                         r  raster/setup/vx_reg[0][10]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock core_clk rise edge)
                                                       0.000     0.000 r
                                                       0.000     0.000 r  clk (IN)
-                         net (fo=1611, unset)         0.973     0.973    raster/clk
-    SLICE_X56Y87         FDRE                                         r  raster/vx_reg[0][0]/C
+                         net (fo=1624, unset)         0.973     0.973    raster/setup/clk
+    SLICE_X66Y72         FDRE                                         r  raster/setup/vx_reg[0][10]/C
                          clock pessimism              0.000     0.973
                          clock uncertainty            0.035     1.008
-    SLICE_X56Y87         FDRE (Hold_fdre_C_D)         0.418     1.426    raster/vx_reg[0][0]
+    SLICE_X66Y72         FDRE (Hold_fdre_C_D)         0.418     1.426    raster/setup/vx_reg[0][10]
   -------------------------------------------------------------------
                          required time                         -1.426
                          arrival time                           1.524
@@ -368,7 +368,7 @@ Waveform(ns):       { 0.000 5.000 }
 Period(ns):         10.000
 Sources:            { clk }
 
-Check Type        Corner  Lib Pin      Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location       Pin
-Min Period        n/a     DSP48E1/CLK  n/a            3.884         10.000      6.116      DSP48_X1Y34    raster/origin_address_reg/CLK
-Low Pulse Width   Slow    FDRE/C       n/a            0.500         5.000       4.500      SLICE_X53Y103  FSM_sequential_state_reg[0]/C
-High Pulse Width  Slow    FDRE/C       n/a            0.500         5.000       4.500      SLICE_X53Y103  FSM_sequential_state_reg[0]/C
+Check Type        Corner  Lib Pin      Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location      Pin
+Min Period        n/a     DSP48E1/CLK  n/a            3.884         10.000      6.116      DSP48_X1Y27   raster/setup/origin_address_reg/CLK
+Low Pulse Width   Slow    FDRE/C       n/a            0.500         5.000       4.500      SLICE_X54Y70  FSM_sequential_state_reg[0]/C
+High Pulse Width  Slow    FDRE/C       n/a            0.500         5.000       4.500      SLICE_X54Y70  FSM_sequential_state_reg[0]/C

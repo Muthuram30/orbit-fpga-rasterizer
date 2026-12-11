@@ -2,5 +2,6 @@ XSim regression: 149 triangles, 103619 quad beats, 214064 covered samples, 14220
 XSim protocol checks passed (34565 raster stall cycles)
 XSim demo: 1100 triangles, 156727 quad beats, 118099 covered samples, 85940 depth writes, 166871 draw cycles
 XSim: PASS
+PASS datapath: signed setup products, quad and row additions, coverage, and depth write/reject
 PASS regression: 57,600 packed depth/color pixels and 149 per-draw counter records match
 PASS demo: 57,600 packed depth/color pixels and 1,100 per-draw counter records match

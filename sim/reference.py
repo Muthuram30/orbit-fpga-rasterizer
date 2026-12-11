@@ -227,22 +227,18 @@ def read_frame(path):
     return frame
 
 
-def image_bytes(frame, depth=False):
+def image_bytes(frame):
     for pixel in frame:
-        if depth:
-            gray = 14 if pixel >> 16 == 0xFFFF else 255 - ((pixel >> 16) * 210 // 65535)
-            yield bytes((gray, gray, gray))
-        else:
-            rgb = pixel & 0xFFFF
-            yield bytes(((rgb >> 11) * 255 // 31, ((rgb >> 5) & 63) * 255 // 63, (rgb & 31) * 255 // 31))
+        rgb = pixel & 0xFFFF
+        yield bytes(((rgb >> 11) * 255 // 31, ((rgb >> 5) & 63) * 255 // 63, (rgb & 31) * 255 // 31))
 
 
-def write_png(path, frame, scale=3, depth=False):
+def write_png(path, frame, scale=3):
     def chunk(name, content):
         return (struct.pack(">I", len(content)) + name + content
                 + struct.pack(">I", zlib.crc32(name + content)))
 
-    pixels = list(image_bytes(frame, depth))
+    pixels = list(image_bytes(frame))
     data = bytearray()
     for y in range(HEIGHT):
         row = b"".join(pixel * scale for pixel in pixels[y * WIDTH:(y + 1) * WIDTH])
@@ -280,7 +276,6 @@ def main():
               f"{len(counts):,} per-draw counter records match")
         if name == "demo":
             write_png(args.work_dir / "orbit_frame.png", actual)
-            write_png(args.work_dir / "orbit_depth.png", actual, depth=True)
 
 
 if __name__ == "__main__":

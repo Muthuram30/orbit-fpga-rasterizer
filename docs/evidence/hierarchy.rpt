@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Fri Dec 11 20:28:09 2026
+| Date         : Fri Dec 11 20:38:48 2026
 | Host         : [hostname omitted] running 64-bit Ubuntu 22.04.5 LTS
-| Command      : report_utilization -hierarchical -hierarchical_depth 2 -file build/impl/hierarchy.rpt
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file build/impl/hierarchy.rpt
 | Design       : orbit_gpu
 | Device       : xc7a100tcsg324-1
 | Speed File   : -1
@@ -19,11 +19,14 @@ Table of Contents
 1. Utilization by Hierarchy
 ---------------------------
 
-+---------------+-----------------+------------+------------+---------+------+------+--------+--------+------------+
-|    Instance   |      Module     | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
-+---------------+-----------------+------------+------------+---------+------+------+--------+--------+------------+
-| orbit_gpu     |           (top) |       2308 |       2308 |       0 |    0 | 1474 |     64 |      0 |         10 |
-|   (orbit_gpu) |           (top) |        221 |        221 |       0 |    0 |  392 |     64 |      0 |          0 |
-|   raster      | triangle_raster |       2088 |       2088 |       0 |    0 | 1082 |      0 |      0 |         10 |
-+---------------+-----------------+------------+------------+---------+------+------+--------+--------+------------+
++---------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
+|    Instance   |      Module      | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++---------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
+| orbit_gpu     |            (top) |       2453 |       2453 |       0 |    0 | 1487 |     64 |      0 |         10 |
+|   (orbit_gpu) |            (top) |         56 |         56 |       0 |    0 |  226 |      0 |      0 |          0 |
+|   backend     | fragment_backend |        169 |        169 |       0 |    0 |  166 |     64 |      0 |          0 |
+|   raster      |  triangle_raster |       2231 |       2231 |       0 |    0 | 1095 |      0 |      0 |         10 |
+|     walker    |      quad_walker |        977 |        977 |       0 |    0 |  637 |      0 |      0 |          0 |
+|     setup     |     raster_setup |       1252 |       1252 |       0 |    0 |  426 |      0 |      0 |         10 |
++---------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
 * Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
